@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: gradesc
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: gradesc
+    volumes: [dbdata:/var/lib/postgresql/data]
+  api:
+    build: .
+    depends_on: [db]
+    environment:
+      DATABASE_URL: postgresql+psycopg://gradesc:${DB_PASSWORD}@db:5432/gradesc
+      SECRET_KEY: ${SECRET_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    ports: ["8000:8000"]
+volumes:
+  dbdata:
