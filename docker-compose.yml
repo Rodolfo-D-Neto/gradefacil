@@ -3,16 +3,24 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: gradesc
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env (copie de .env.example)}
       POSTGRES_DB: gradesc
     volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gradesc -d gradesc"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
   api:
     build: .
-    depends_on: [db]
+    depends_on:
+      db:
+        condition: service_healthy   # create_all roda no import; sem isso a API cai na 1ª subida
     environment:
       DATABASE_URL: postgresql+psycopg://gradesc:${DB_PASSWORD}@db:5432/gradesc
-      SECRET_KEY: ${SECRET_KEY}
+      SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY no .env (min. 32 caracteres)}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
     ports: ["8000:8000"]
+    restart: unless-stopped
 volumes:
   dbdata:
