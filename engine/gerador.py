@@ -7,8 +7,9 @@ Saída: a posição (dia, período) de cada aula, sem violar as regras rígidas:
   - indisponibilidade do professor;
   - máximo de aulas por dia do professor (`max_dia`);
   - no máximo `teto_dia` aulas da mesma atribuição no mesmo dia.
-Preferências (não obrigatórias): espalhar a disciplina pelos dias, turma sem
-buracos (ocupa os primeiros períodos) e poucas janelas para o professor.
+Preferências (não obrigatórias): espalhar a disciplina pelos dias e pelos
+períodos (não cair sempre no mesmo horário), turma sem buracos (ocupa os
+primeiros períodos) e poucas janelas para o professor.
 
 Quando não há solução completa, devolve a melhor solução parcial encontrada e
 lista o que faltou, em vez de falhar.
@@ -53,6 +54,7 @@ class _Estado:
         self.turma, self.prof, self.sala = set(), set(), set()
         self.prof_dia = Counter()                 # (prof, dia) -> n
         self.atr_dia = Counter()                  # (atrib, dia) -> n
+        self.atr_per = Counter()                  # (atrib, periodo) -> n
         self.prof_per = defaultdict(set)          # (prof, dia) -> {periodos}
         self.turma_per = defaultdict(set)         # (turma, dia) -> {periodos}
         self.restante = {a.id: a.aulas for a in atribs}
@@ -67,6 +69,7 @@ class _Estado:
         self.prof_per[(prof, d)].add(p); self.turma_per[(turma, d)].add(p)
         if atrib is not None:
             self.atr_dia[(atrib, d)] += 1
+            self.atr_per[(atrib, p)] += 1
 
     def colocar(self, aid, d, p):
         a = self.A[aid]
@@ -82,7 +85,7 @@ class _Estado:
         self.turma.discard((a.turma, d, p)); self.prof.discard((a.prof, d, p))
         if a.sala is not None:
             self.sala.discard((a.sala, d, p))
-        self.prof_dia[(a.prof, d)] -= 1; self.atr_dia[(aid, d)] -= 1
+        self.prof_dia[(a.prof, d)] -= 1; self.atr_dia[(aid, d)] -= 1; self.atr_per[(aid, p)] -= 1
         self.prof_per[(a.prof, d)].discard(p); self.turma_per[(a.turma, d)].discard(p)
         self.restante[aid] += 1
         self.colocadas.pop()
@@ -112,11 +115,12 @@ class _Estado:
     def custo(self, aid, d, p) -> tuple:
         a = self.A[aid]
         mesmo_dia = self.atr_dia[(aid, d)]
+        mesmo_periodo = self.atr_per[(aid, p)]       # já tem aula desta disciplina neste período em outro dia
         pp = self.prof_per[(a.prof, d)]
         janela_prof = 1 if pp and (p - 1) not in pp and (p + 1) not in pp else 0
         tp = self.turma_per[(a.turma, d)]
         buraco_turma = sum(1 for q in range(p) if q not in tp)    # períodos vazios antes deste
-        return (mesmo_dia * 10 + buraco_turma * 3 + janela_prof * 2, d, p)
+        return (mesmo_dia * 10 + mesmo_periodo * 6 + buraco_turma * 3 + janela_prof * 2, d, p)
 
     def escolher(self, ativos, simetria=True, poda=True):
         """Atribuição mais restrita (menor folga) e seus candidatos ordenados.

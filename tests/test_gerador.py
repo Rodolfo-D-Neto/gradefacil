@@ -110,6 +110,14 @@ class TestGerador(unittest.TestCase):
         self.assertEqual(len(r.colocadas), 6 * 25)
         checar(self, r, atribs, profs)
 
+    def test_varia_o_periodo_da_disciplina(self):
+        # disciplina de 5 aulas não cai sempre no mesmo horário (era 4x no 5º período na demo)
+        atribs, profs = escola_realista()
+        r = gerar(atribs, profs, limite_s=10)
+        self.assertTrue(r.completo)
+        rep = Counter((aid, p) for aid, _, p in r.colocadas)
+        self.assertLessEqual(max(rep.values()), 2, sorted(rep.items(), key=lambda x: -x[1])[:5])
+
     def test_deterministico(self):
         atribs, profs = escola_realista(3)
         self.assertEqual(gerar(atribs, profs).colocadas, gerar(atribs, profs).colocadas)
