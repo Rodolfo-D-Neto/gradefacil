@@ -1,3 +1,4 @@
+import secrets
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -53,11 +54,16 @@ def registro(d: RegistroIn, db: Session = Depends(get_db)):
     db.add(u); db.commit()
     return {"token": criar_token(u.id)}
 
+# Hash de uma senha aleatória: o login confere contra ele quando o e-mail não existe,
+# para gastar o mesmo tempo do scrypt e não revelar pelo tempo quais e-mails têm conta.
+_HASH_FALSO = hash_senha(secrets.token_urlsafe(16))
+
 @auth.post("/login")
 def login(d: LoginIn, db: Session = Depends(get_db)):
     u = db.query(m.Usuario).filter_by(email=d.email.lower()).first()
-    # mesma resposta para e-mail inexistente e senha errada
-    if not u or not u.ativo or not verificar_senha(d.senha, u.senha_hash):
+    # mesma resposta e mesmo custo para e-mail inexistente, conta inativa e senha errada
+    senha_ok = verificar_senha(d.senha, u.senha_hash if u else _HASH_FALSO)
+    if not u or not u.ativo or not senha_ok:
         raise HTTPException(401, "E-mail ou senha incorretos.")
     return {"token": criar_token(u.id)}
 

@@ -10,6 +10,7 @@ são apagadas e recriadas a cada teste.
 import os
 import time
 import unittest
+from unittest import mock
 
 os.environ["SECRET_KEY"] = "x" * 40              # mesma chave dos testes de security
 _TEST_DB = os.getenv("TEST_DATABASE_URL", "sqlite://")
@@ -25,7 +26,7 @@ try:
     from app import models as m
     from app.db import Base, get_db
     from app.main import app
-    from app.security import criar_token, hash_senha
+    from app.security import criar_token, hash_senha, verificar_senha
     TEM_DEPS = True
 except ImportError as e:                           # pragma: no cover
     TEM_DEPS, MOTIVO = False, str(e)
@@ -134,6 +135,16 @@ class TestAuth(BaseAPI):
         r2 = self.c.post("/auth/login", json={"email": "nao@ex.com", "senha": "senha-errada"})
         self.assertEqual((r1.status_code, r1.json()), (r2.status_code, r2.json()))
         self.assertEqual(r1.status_code, 401)
+
+    def test_login_sempre_gasta_o_scrypt(self):
+        # o tempo não pode revelar se o e-mail existe: a senha é conferida (scrypt) em todos os casos
+        h = self.registrar("ana@ex.com")
+        self.usuario_extra(h, "inativo@ex.com", papel="admin", ativo=False)
+        casos = {"e-mail inexistente": "nao@ex.com", "conta inativa": "inativo@ex.com", "senha errada": "ana@ex.com"}
+        for nome, email in casos.items():
+            with self.subTest(nome), mock.patch("app.routes.verificar_senha", wraps=verificar_senha) as v:
+                self.ok(self.c.post("/auth/login", json={"email": email, "senha": "senha-errada"}), 401)
+                self.assertEqual(v.call_count, 1)
 
     def test_tokens_invalidos(self):
         h = self.registrar("ana@ex.com")
