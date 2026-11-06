@@ -47,6 +47,16 @@ class Sala(_Base):
     nome: Mapped[str] = mapped_column(String(80))
     sede: Mapped[str] = mapped_column(String(80), default="")
 
+class Atribuicao(_Base):
+    """Quem dá qual disciplina em qual turma, e quantas aulas por semana. Entrada do gerador."""
+    __tablename__ = "atribuicoes"
+    __table_args__ = (UniqueConstraint("turma_id", "disciplina_id"),)
+    turma_id: Mapped[int] = mapped_column(ForeignKey("turmas.id"))
+    disciplina_id: Mapped[int] = mapped_column(ForeignKey("disciplinas.id"))
+    professor_id: Mapped[int] = mapped_column(ForeignKey("professores.id"))
+    aulas_semana: Mapped[int]
+    sala_id: Mapped[int | None] = mapped_column(ForeignKey("salas.id"), nullable=True)
+
 class Aula(_Base):
     __tablename__ = "aulas"
     __table_args__ = (UniqueConstraint("turma_id", "dia", "periodo"),)

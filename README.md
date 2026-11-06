@@ -19,9 +19,26 @@ e testar o fluxo registro, login e cadastros pelo /docs.
 
 ## Estrutura
 - `engine/regras.py`: regras puras (conflitos, teto de regência, janelas). Independe de banco.
+- `engine/gerador.py`: gerador automático de grade a partir das atribuições. Independe de banco.
 - `app/security.py`: senha com scrypt e token JWT (8 h).
-- `app/models.py`: escolas, usuários, professores, turmas, disciplinas, salas, aulas.
+- `app/models.py`: escolas, usuários, professores, turmas, disciplinas, salas, atribuições, aulas.
 - `app/routes.py`: autenticação, cadastros e aulas. Toda consulta filtra por `escola_id`.
+
+## Geração automática da grade
+1. Cadastre professores, turmas, disciplinas (e salas, se quiser).
+2. Cadastre as atribuições em `POST /atribuicoes`: turma + disciplina + professor
+   (`aulas_semana` vazio usa a carga da disciplina).
+3. `POST /grade/gerar` com `{"dias": 5, "periodos": 5}` devolve uma prévia, sem gravar.
+   Com `"aplicar": true` substitui as aulas da escola; com `"manter_aulas": true` as aulas já
+   lançadas ficam fixas e o gerador só completa o resto.
+
+Regras respeitadas sempre: professor, turma e sala sem choque de horário, indisponibilidade,
+`max_dia` do professor e no máximo 2 aulas da mesma disciplina por dia na turma (mais, só se a
+carga semanal exigir). Quando a grade não fecha, a resposta traz o que faltou (`faltando`) e o
+motivo provável (`avisos`); com `aplicar` grava a melhor grade parcial encontrada.
+
+Limitação: `periodo` é o índice do horário no dia e não depende do turno da turma. Um professor
+em turmas de turnos diferentes conta como choque se os períodos coincidirem.
 
 ## Perfis
 `admin` e `gestor` alteram dados; `consulta` só lê.
