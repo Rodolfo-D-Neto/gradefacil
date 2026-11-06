@@ -9,13 +9,27 @@ docker compose up --build
 ```
 Documentação interativa em http://localhost:8000/docs
 
-## Testes (sem dependências externas)
+## Testes
+Motor de regras e gerador (sem dependências externas):
 ```
+python3 -m unittest tests.test_regras tests.test_gerador
+```
+Tudo, incluindo as rotas da API (`tests/test_api.py`, SQLite em memória):
+```
+pip install -r requirements-dev.txt
 python3 -m unittest discover -s tests -t .
 ```
-O motor de regras (`engine/`) e as senhas/tokens (`app/security.py`) têm testes. As rotas da API
-ainda NÃO foram executadas nem testadas: o primeiro passo no seu ambiente é subir o Docker
-e testar o fluxo registro, login e cadastros pelo /docs.
+Sem as dependências, os testes de API são pulados. `test_api.py` cobre autenticação, cadastros,
+atribuições, aulas, geração, perfis (`consulta` só lê) e o **isolamento entre escolas**: uma escola
+não lista, altera, apaga nem referencia dados de outra, e a geração só mexe nas próprias aulas.
+
+Contra o Postgres do compose, use um banco descartável (as tabelas dele são recriadas a cada teste):
+```
+docker compose exec db createdb -U gradesc gradesc_test
+docker compose run --rm --no-deps -v "$PWD:/code" -w /code \
+  -e TEST_DATABASE_URL=postgresql+psycopg://gradesc:<DB_PASSWORD>@db:5432/gradesc_test \
+  api sh -c "pip install -q --user httpx && python -m unittest discover -s tests -t ."
+```
 
 ## Estrutura
 - `engine/regras.py`: regras puras (conflitos, teto de regência, janelas). Independe de banco.
@@ -48,10 +62,9 @@ em turmas de turnos diferentes conta como choque se os períodos coincidirem.
 mas a rede ou a regional pode definir de outra forma. Valide com a SED ou a regional antes do piloto.
 
 ## Pendências antes de produção (nesta ordem)
-1. Testar as rotas em ambiente real e criar testes de API, principalmente o isolamento entre escolas.
-2. Limite de tentativas de login e bloqueio temporário.
-3. Recuperação de senha e confirmação de e-mail.
-4. Migrações com Alembic (hoje usa `create_all`).
-5. HTTPS, backup do banco e logs de auditoria (quem alterou o quê).
-6. LGPD: base legal, aviso de privacidade, retenção e exclusão de dados, contrato com a rede.
-7. Convite de novos gestores para a mesma escola e gestão de perfis.
+1. Limite de tentativas de login e bloqueio temporário.
+2. Recuperação de senha e confirmação de e-mail.
+3. Migrações com Alembic (hoje usa `create_all`).
+4. HTTPS, backup do banco e logs de auditoria (quem alterou o quê).
+5. LGPD: base legal, aviso de privacidade, retenção e exclusão de dados, contrato com a rede.
+6. Convite de novos gestores para a mesma escola e gestão de perfis.
