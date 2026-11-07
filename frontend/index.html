@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GradeSC - Grade de horários</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f7f4;--sf:#fff;--tx:#18241d;--mu:#5d6d63;--ln:#d5ddd6;--ac:#0b7a3b;--acs:#e1f1e8;--bad:#c8102e;--bads:#fde8ec;--ok:#0b7a3b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a15;--sf:#1b251f;--tx:#e8efe9;--mu:#9db0a3;--ln:#2f3d34;--ac:#4cc17f;--acs:#1d3a2a;--bad:#ff7d8e;--bads:#47202a;--ok:#4cc17f}}
+:root[data-theme="dark"]{--bg:#121a15;--sf:#1b251f;--tx:#e8efe9;--mu:#9db0a3;--ln:#2f3d34;--ac:#4cc17f;--acs:#1d3a2a;--bad:#ff7d8e;--bads:#47202a;--ok:#4cc17f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--ln);background:var(--sf)}
+h1{font-size:19px;margin:0;font-weight:700;color:var(--ac)}
+body::before{content:"";display:block;height:6px;background:linear-gradient(90deg,#c8102e 0 33.3%,#fff 33.3% 66.6%,#0b7a3b 66.6%)}
+#who{margin-left:auto;display:flex;gap:12px;align-items:center;text-align:right;line-height:1.2}
+.auth{max-width:400px;margin:40px auto}
+.auth form{flex-direction:column;align-items:stretch;gap:12px}
+.auth a{color:var(--ac);font-weight:600}
+.err{margin:0;padding:8px 10px;border-radius:6px;background:var(--bads);color:var(--bad);font-size:14px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;color:var(--mu);padding:7px 12px;border-radius:6px;font:inherit;cursor:pointer}
+nav button.on{background:var(--acs);color:var(--ac);font-weight:600}
+main{max-width:1000px;margin:0 auto;padding:20px}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:16px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 12px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mu);gap:3px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--tx);min-width:0}
+button.p{background:var(--ac);color:var(--bg);border:0;padding:8px 14px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+button.s{background:none;border:1px solid var(--ln);color:var(--tx);padding:5px 10px;border-radius:6px;font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--ln);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--bg);font-weight:600;font-size:13px}
+.grid td{height:70px;min-width:120px;cursor:pointer;font-size:13px;padding:5px 7px}
+.grid td.bad{background:var(--bads);border-color:var(--bad)}
+.grid td.un{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--ln) 6px 7px)}
+.grid td b{display:block}
+.grid td small{color:var(--mu)}
+.av td{text-align:center;cursor:pointer;user-select:none;min-width:48px}
+.av td.x{background:var(--bads);color:var(--bad)}
+.muted{color:var(--mu);font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--ln);border-radius:99px;padding:3px 10px;font-size:13px}
+.chip.ok{color:var(--ok);border-color:var(--ok)}
+ul.cf{margin:0;padding-left:18px;color:var(--bad)}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--tx);padding:18px;max-width:340px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog form{flex-direction:column;align-items:stretch}
+.brand{display:flex;align-items:center;gap:9px}
+.lg{display:flex;justify-content:center;margin-bottom:8px}
+.drop{position:relative;border:2px dashed var(--ln);border-radius:8px;padding:12px 20px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.drop:hover,.drop:focus-within{border-color:var(--ac)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop small{color:var(--mu)}
+#flash{display:none;max-width:1000px;margin:12px auto 0;padding:10px 14px;border-radius:8px;font-weight:600}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<header><h1 class="brand"><span id="lg"></span>GradeSC</h1><nav id="nav"></nav><div id="who"></div></header>
+<div id="flash" role="alert"></div>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<script>
+const DAYS=['Seg','Ter','Qua','Qui','Sex'],PER=6;
+const TABS=[['grade','Grade'],['prof','Professores'],['turma','Turmas'],['disc','Disciplinas'],['sala','Salas'],['atrib','Atribuições'],['arq','Importar e exportar']];
+const EMPTY=()=>({prof:[],turma:[],disc:[],sala:[],aula:[],atrib:[]});
+let S=EMPTY(),tab='grade',view='',U=null,mode='login',err='',GER=null,TOKEN=null;
+try{TOKEN=localStorage.getItem('gradesc-token')}catch(e){}
+const PATH={prof:'professores',turma:'turmas',disc:'disciplinas',sala:'salas'};
+const sid=x=>String(x);
+const flash=(t,ok)=>{const f=document.getElementById('flash');f.textContent=t;f.style.display=t?'block':'none';f.style.background=ok?'var(--acs)':'var(--bads)';f.style.color=ok?'var(--ac)':'var(--bad)';if(t)setTimeout(()=>{f.style.display='none'},7000)};
+
+async function api(method,path,body){
+  const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(TOKEN?{Authorization:'Bearer '+TOKEN}:{})},body:body?JSON.stringify(body):undefined})
+    .catch(()=>{throw new Error('Não foi possível falar com o servidor. Ele está rodando?')});
+  if(r.status===401&&TOKEN){logout();throw new Error('Sessão expirada. Entre novamente.')}
+  if(r.status===204)return null;
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){const d=j&&j.detail;throw new Error(typeof d==='string'?d:Array.isArray(d)?'Verifique os dados informados.':'Erro no servidor ('+r.status+').')}
+  return j}
+
+async function load(){
+  const [pr,tu,di,sa,au,at]=await Promise.all(['professores','turmas','disciplinas','salas','aulas','atribuicoes'].map(k=>api('GET','/'+k)));
+  S.prof=pr.map(p=>({id:sid(p.id),nome:p.nome,max:p.max_dia,jornada:p.jornada,un:Object.fromEntries((p.indisp||[]).map(([d,q])=>[d+'-'+q,1]))}));
+  S.turma=tu.map(t=>({id:sid(t.id),nome:t.nome}));
+  S.disc=di.map(d=>({id:sid(d.id),nome:d.nome,carga:d.carga}));
+  S.sala=sa.map(x=>({id:sid(x.id),nome:x.nome,sede:x.sede}));
+  S.aula=au.map(a=>({id:sid(a.id),turma:sid(a.turma_id),d:a.dia,p:a.periodo,disc:sid(a.disciplina_id),prof:sid(a.professor_id),sala:a.sala_id==null?'':sid(a.sala_id)}));
+  S.atrib=at.map(a=>({id:sid(a.id),turma:sid(a.turma_id),disc:sid(a.disciplina_id),prof:sid(a.professor_id),aulas:a.aulas,sala:a.sala_id==null?'':sid(a.sala_id)}));
+}
+async function run(fn){try{await fn();await load();render()}catch(e){flash(e.message)}}
+
+async function entrar(){U=await api('GET','/auth/eu');await load();tab='grade';view='';err='';render()}
+function logout(){TOKEN=null;try{localStorage.removeItem('gradesc-token')}catch(e){}U=null;S=EMPTY();IMP=null;GER=null;mode='login';err='';render()}
+async function doAuth(e){
+  e.preventDefault();err='';const f=new FormData(e.target),email=f.get('email').trim(),senha=f.get('senha');
+  try{let r;
+    if(mode==='login')r=await api('POST','/auth/login',{email,senha});
+    else{if(senha!==f.get('senha2')){err='As senhas não conferem.';return render()}
+      r=await api('POST','/auth/registro',{nome:f.get('nome').trim(),escola:f.get('escola').trim(),rede:f.get('rede'),regional:f.get('regional').trim(),email,senha})}
+    TOKEN=r.token;try{localStorage.setItem('gradesc-token',TOKEN)}catch(x){}
+    await entrar()
+  }catch(x){err=x.message;render()}}
+function authScreen(){
+  const L=mode==='login';
+  document.getElementById('app').innerHTML=`<div class="auth box"><div class="lg">${LOGO(52)}</div><h2>${L?'Entrar':'Criar conta de gestor'}</h2><p class="muted">${L?'Acesse a grade de horários da sua escola.':'Cadastre-se para organizar os horários da sua escola.'}</p>
+ <form onsubmit="doAuth(event)">${L?'':'<label>Seu nome<input name="nome" required autocomplete="name"></label><label>Escola<input name="escola" required></label><label>Rede<select name="rede"><option value="estadual">Estadual</option><option value="municipal">Municipal</option><option value="privada">Privada</option></select></label><label>Regional (opcional)<input name="regional"></label>'}
+ <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+ <label>Senha${L?'':' (mínimo 10 caracteres)'}<input name="senha" type="password" required minlength="${L?1:10}" autocomplete="${L?'current-password':'new-password'}"></label>
+ ${L?'':'<label>Confirmar senha<input name="senha2" type="password" required autocomplete="new-password"></label>'}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
+ <button class="p">${L?'Entrar':'Criar conta'}</button></form>
+ <p class="muted">${L?'Ainda não tem conta?':'Já tem conta?'} <a href="#" onclick="mode='${L?'register':'login'}';err='';render();return false">${L?'Criar conta':'Entrar'}</a></p></div>`}
+
+/* ---- cadastros via API ---- */
+function add(e,k){e.preventDefault();const f=new FormData(e.target),nome=f.get('nome').trim();if(!nome)return;
+  const b={prof:{nome,max_dia:+f.get('max')||0,jornada:+f.get('jornada')||0,indisp:[]},turma:{nome},disc:{nome,carga:+f.get('carga')||1},sala:{nome,sede:(f.get('sede')||'').trim()}}[k];
+  e.target.reset();run(()=>api('POST','/'+PATH[k],b))}
+function del(k,id){if(!confirm('Excluir este item?'))return;run(()=>api('DELETE','/'+PATH[k]+'/'+id))}
+const profBody=p=>({nome:p.nome,jornada:p.jornada||0,max_dia:p.max||0,indisp:Object.keys(p.un).map(k=>k.split('-').map(Number))});
+function putProf(id,mut){const p={...by('prof',id)};mut(p);run(()=>api('PUT','/professores/'+id,profBody(p)))}
+function togUn(id,d,q){putProf(id,p=>{p.un={...p.un};const k=d+'-'+q;p.un[k]?delete p.un[k]:p.un[k]=1})}
+function setMax(id,v){putProf(id,p=>{p.max=+v||0})}
+function setJor(id,v){putProf(id,p=>{p.jornada=+v||0})}
+function saveAula(e,d,p){e.preventDefault();const f=new FormData(e.target);document.getElementById('dlg').close();
+  run(()=>api('POST','/aulas',{turma_id:+view.slice(2),professor_id:+f.get('prof'),disciplina_id:+f.get('disc'),sala_id:f.get('sala')?+f.get('sala'):null,dia:d,periodo:p}))}
+function rmAula(id){document.getElementById('dlg').close();run(()=>api('DELETE','/aulas/'+id))}
+async function impOk(){
+  let n=0,falhas=0;
+  for(const i of IMP.filter(i=>i.on&&i.nome)){
+    if(exists(i))continue;
+    const b=i.tipo==='prof'?{nome:i.nome,max_dia:i.max||5,jornada:0,indisp:[]}:i.tipo==='disc'?{nome:i.nome,carga:i.carga||4}:i.tipo==='sala'?{nome:i.nome,sede:i.sede||''}:{nome:i.nome};
+    try{await api('POST','/'+PATH[i.tipo],b);S[i.tipo].push({id:'novo'+n,nome:i.nome});n++}catch(e){falhas++}}
+  IMP=null;MSG=n+' itens importados.'+(falhas?' '+falhas+' não foram aceitos pelo servidor.':'');
+  try{await load()}catch(e){}render()}
+
+/* ---- atribuições e geração automática ---- */
+function atribTab(){
+  if(!S.turma.length||!S.prof.length||!S.disc.length)return `<div class="box"><h2>Atribuições</h2><p class="muted">Cadastre ao menos uma turma, um professor e uma disciplina primeiro.</p></div>`;
+  const op=k=>S[k].map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('');
+  const rows=S.atrib.map(a=>`<tr><td>${nm('turma',a.turma)}</td><td>${nm('disc',a.disc)}</td><td>${nm('prof',a.prof)}</td><td>${a.aulas} aulas/semana</td><td><button class="s" onclick="delAtrib('${a.id}')">Excluir</button></td></tr>`).join('');
+  return `<div class="box"><h2>Quem dá qual disciplina</h2><p class="muted">Para cada turma, defina o professor e as aulas por semana de cada disciplina. O gerador automático usa estas informações.</p>
+  <form onsubmit="addAtrib(event)"><label>Turma<select name="turma">${op('turma')}</select></label><label>Disciplina<select name="disc">${op('disc')}</select></label><label>Professor<select name="prof">${op('prof')}</select></label>
+  <label>Aulas por semana<input name="aulas" type="number" min="1" max="20" placeholder="padrão da disciplina" style="width:150px"></label><button class="p">Salvar</button></form></div>
+  <div class="box wrap">${S.atrib.length?`<table>${rows}</table>`:'<p class="muted">Nenhuma atribuição ainda.</p>'}</div>${gerBox()}`}
+function addAtrib(e){e.preventDefault();const f=new FormData(e.target),dc=by('disc',f.get('disc'));
+  run(()=>api('PUT','/atribuicoes',{turma_id:+f.get('turma'),disciplina_id:+f.get('disc'),professor_id:+f.get('prof'),aulas:+f.get('aulas')||dc.carga}))}
+function delAtrib(id){run(()=>api('DELETE','/atribuicoes/'+id))}
+async function gerar(aplicar){
+  GER={carregando:true};render();
+  try{GER=await api('POST','/gerar',{aplicar,dias:5,periodos:6});
+    if(GER.aplicada){await load();GER=null;tab='grade';flash('Grade gerada e salva.',true)}}
+  catch(e){GER=null;flash(e.message)}
+  render()}
+function gerBox(){
+  let h=`<div class="box"><h2>Gerar grade automaticamente</h2><p class="muted">O sistema monta a grade respeitando disponibilidades, limites diários, teto de regência e conflitos. Mostra uma proposta e só grava se você confirmar. A grade atual será substituída.</p><button class="p" onclick="gerar(false)" ${S.atrib.length?'':'disabled'}>Gerar proposta</button>`;
+  if(GER&&GER.carregando)h+='<p class="muted" role="status">Gerando a grade. Isso pode levar alguns segundos...</p>';
+  else if(GER){
+    const fx=m=>esc(m.replace(/A turma (\d+)/,(x,i)=>'A turma '+(by('turma',i)?by('turma',i).nome:i)));
+    if(GER.problemas.length)h+=`<p><b>Não é possível gerar:</b></p><ul class="cf">${GER.problemas.map(p=>`<li>${fx(p.msg)}</li>`).join('')}</ul>`;
+    else if(!GER.completo){h+=`<p><b>Não coube tudo.</b> Faltam aulas:</p><ul class="cf">${GER.pendentes.map(p=>`<li>Turma ${nm('turma',sid(p.turma))}, ${nm('disc',sid(p.disc))}: faltam ${p.faltam}</li>`).join('')}</ul>`;
+      const mo=GER.diagnostico&&GER.diagnostico.motivos;if(mo)h+=`<p class="muted">Principais bloqueios: ${Object.entries(mo).map(([k,v])=>esc(k)+' ('+v+')').join(', ')}.</p>`}
+    else h+=`<p style="color:var(--ok)"><b>Proposta completa:</b> ${GER.aulas.length} aulas, sem conflitos.</p><button class="p" onclick="gerar(true)">Aplicar na grade</button>`}
+  return h+'</div>'}
+
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const by=(k,id)=>S[k].find(x=>x.id===id);
+const nm=(k,id)=>{const x=by(k,id);return x?esc(x.nome):'—'};
+
+function conflicts(){
+  const m={};const add=(a,t)=>{(m[a.id]=m[a.id]||[]).push(t)};
+  const cnt={};
+  S.aula.forEach(a=>{const k=a.prof+a.d;cnt[k]=(cnt[k]||0)+1});
+  S.aula.forEach(a=>{
+    const p=by('prof',a.prof),t=by('turma',a.turma);
+    S.aula.forEach(b=>{if(b.id===a.id||b.d!==a.d||b.p!==a.p)return;
+      if(b.prof===a.prof)add(a,`${p?.nome} também dá aula para ${by('turma',b.turma)?.nome}`);
+      if(a.sala&&b.sala===a.sala)add(a,`Sala ${by('sala',a.sala)?.nome} ocupada pela turma ${by('turma',b.turma)?.nome}`)});
+    if(p?.un?.[a.d+'-'+a.p])add(a,`${p.nome} está indisponível`);
+    if(p?.max&&cnt[a.prof+a.d]>p.max)add(a,`${p.nome} passa de ${p.max} aulas neste dia`);
+  });
+  return m;
+}
+
+function nav(){document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}
+
+function listBox(k,title,fields,cols){
+  const rows=S[k].map(x=>`<tr>${cols(x)}<td><button class="s" onclick="del('${k}','${x.id}')">Excluir</button></td></tr>`).join('');
+  return `<div class="box"><h2>${title}</h2><form onsubmit="add(event,'${k}')">${fields}<button class="p">Adicionar</button></form></div>
+  <div class="box wrap">${S[k].length?`<table>${rows}</table>`:'<p class="muted">Nada cadastrado ainda. Use o formulário acima.</p>'}</div>`;
+}
+function profTab(){
+  const base=listBox('prof','Novo professor',
+    `<label>Nome<input name="nome" required></label><label>Máx. aulas por dia<input name="max" type="number" min="1" max="${PER}" value="5" style="width:110px"></label><label>Jornada (aulas/semana)<input name="jornada" type="number" min="0" max="60" value="0" style="width:150px"></label>`,
+    x=>`<td><b>${esc(x.nome)}</b></td><td><span class="muted">máx/dia</span> <input type="number" min="0" max="${PER}" value="${x.max}" style="width:64px" onchange="setMax('${x.id}',this.value)"> <span class="muted">jornada</span> <input type="number" min="0" max="60" value="${x.jornada||0}" style="width:64px" onchange="setJor('${x.id}',this.value)"></td>`);
+  const av=S.prof.map(p=>`<div class="box wrap"><h2>Disponibilidade: ${esc(p.nome)}</h2><p class="muted">Clique para marcar períodos em que o professor não pode dar aula.</p>
+  <table class="av"><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${
+   Array.from({length:PER},(_,i)=>`<tr><th>${i+1}º</th>${DAYS.map((_,d)=>{const x=p.un[d+'-'+i];return `<td class="${x?'x':''}" onclick="togUn('${p.id}',${d},${i})">${x?'Indisp.':'Livre'}</td>`}).join('')}</tr>`).join('')}</table></div>`).join('');
+  return base+av;
+}
+
+function gradeTab(){
+  if(!S.turma.length||!S.prof.length||!S.disc.length)
+    return `<div class="box"><h2>Comece pelos cadastros</h2><p class="muted">Para montar a grade, cadastre ao menos uma turma, um professor e uma disciplina. Salas são opcionais.</p></div>`;
+  if(!view||!by(view.slice(0,1)==='t'?'turma':'prof',view.slice(2)))view='t:'+S.turma[0].id;
+  const isT=view[0]==='t',id=view.slice(2),cf=conflicts();
+  const opts=S.turma.map(t=>`<option value="t:${t.id}" ${view==='t:'+t.id?'selected':''}>Turma ${esc(t.nome)}</option>`).join('')+S.prof.map(p=>`<option value="p:${p.id}" ${view==='p:'+p.id?'selected':''}>Prof. ${esc(p.nome)}</option>`).join('');
+  const cells=Array.from({length:PER},(_,i)=>`<tr><th>${i+1}º</th>${DAYS.map((_,d)=>{
+    const a=S.aula.find(x=>x.d===d&&x.p===i&&(isT?x.turma===id:x.prof===id));
+    const un=!isT&&by('prof',id).un[d+'-'+i];
+    const bad=a&&cf[a.id];
+    return `<td class="${bad?'bad':''} ${un&&!a?'un':''}" ${bad?`title="${esc(cf[a.id].join('; '))}"`:''} onclick="${isT?`edit(${d},${i})`:''}">${a?`<b>${nm('disc',a.disc)}</b><small>${isT?nm('prof',a.prof):'Turma '+nm('turma',a.turma)}${a.sala?' · '+nm('sala',a.sala):''}</small>`:''}</td>`}).join('')}</tr>`).join('');
+  let prog='';
+  if(isT)prog=`<div class="bar">${S.disc.map(dc=>{const n=S.aula.filter(a=>a.turma===id&&a.disc===dc.id).length;return `<span class="chip ${n===dc.carga?'ok':''}">${esc(dc.nome)}: ${n}/${dc.carga}</span>`}).join('')}</div>`;
+  const all=Object.keys(cf).length;
+  const list=S.aula.filter(a=>cf[a.id]).map(a=>`<li>${DAYS[a.d]} ${a.p+1}º, turma ${nm('turma',a.turma)}: ${esc(cf[a.id].join('; '))}</li>`).join('');
+  return `<div class="box"><div class="bar"><select onchange="view=this.value;render()">${opts}</select>
+   <span class="muted">${isT?'Clique em uma célula para lançar a aula.':'Visão somente leitura. Listras indicam indisponibilidade.'}</span></div>${prog}
+   <div class="wrap"><table class="grid"><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${cells}</table></div></div>
+   <div class="box"><h2>${all?`${all} aula(s) com conflito`:'Nenhum conflito'}</h2>${all?`<ul class="cf">${list}</ul>`:'<p class="muted">Professores, salas e disponibilidades estão consistentes.</p>'}</div>`;
+}
+
+function edit(d,p){
+  const id=view.slice(2),a=S.aula.find(x=>x.d===d&&x.p===p&&x.turma===id)||{};
+  const sel=(k,v,n,req)=>`<label>${n}<select name="${k}" ${req?'required':''}>${req?'':'<option value="">Sem sala</option>'}${S[k==='disc'?'disc':k].map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`;
+  const dlg=document.getElementById('dlg');
+  dlg.innerHTML=`<form onsubmit="saveAula(event,${d},${p})"><h2>${DAYS[d]}, ${p+1}º período</h2>${sel('disc',a.disc,'Disciplina',1)}${sel('prof',a.prof,'Professor',1)}${S.sala.length?sel('sala',a.sala,'Sala'):''}
+  <button class="p">Salvar aula</button>${a.id?`<button type="button" class="s" onclick="rmAula('${a.id}')">Remover aula</button>`:''}<button type="button" class="s" onclick="dlg.close()">Cancelar</button></form>`;
+  dlg.showModal();
+}
+const LOGO=s=>{const c=(x,y,f)=>`<rect x="${x}" y="${y}" width="7.5" height="7.5" rx="1.5" fill="${f}"/>`,W='#fff';return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" role="img" aria-label="GradeSC"><rect width="40" height="40" rx="9" fill="#0b7a3b"/>${c(7,7,W)+c(16.2,7,W)+c(25.5,7,W)+c(7,16.2,W)+c(16.2,16.2,'#c8102e')+c(25.5,16.2,W)+c(7,25.5,W)+c(16.2,25.5,W)}</svg>`};
+document.getElementById('lg').innerHTML=LOGO(30);
+let IMP=null,MSG='';
+const note=t=>{MSG=t;const m=document.getElementById('msg');if(m)m.textContent=t};
+async function dl(name,data){try{const d=await window.claude?.use('downloads');if(!d)return note('O download não está disponível neste ambiente.');await d.save({filename:name,data})}catch(e){if(e?.code!=='declined')note('Não foi possível salvar o arquivo.')}}
+const cellTxt=(a,isT)=>a?`${by('disc',a.disc)?.nome||''} - ${isT?by('prof',a.prof)?.nome||'':'Turma '+(by('turma',a.turma)?.nome||'')}${a.sala?' ('+(by('sala',a.sala)?.nome||'')+')':''}`:'';
+const gridRows=(isT,id)=>Array.from({length:PER},(_,i)=>[`${i+1}º`,...DAYS.map((_,d)=>cellTxt(S.aula.find(x=>x.d===d&&x.p===i&&(isT?x.turma===id:x.prof===id)),isT))]);
+const targets=()=>[...S.turma.map(t=>({n:'Turma '+t.nome,t:1,id:t.id})),...S.prof.map(p=>({n:'Prof. '+p.nome,t:0,id:p.id}))];
+function expXlsx(){
+  if(!targets().length)return note('Cadastre turmas ou professores antes de exportar.');
+  const wb=XLSX.utils.book_new(),used=new Set();
+  targets().forEach(x=>{const n=x.n.replace(/[^\wÀ-ú .-]/g,'').slice(0,28);let k=n,i=2;while(used.has(k))k=n+' '+i++;used.add(k);
+    const ws=XLSX.utils.aoa_to_sheet([[U.escola+' - '+x.n],['',...DAYS],...gridRows(x.t,x.id)]);ws['!cols']=[{wch:6},...DAYS.map(()=>({wch:30}))];XLSX.utils.book_append_sheet(wb,ws,k)});
+  dl('grade-horarios.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
+function expPdf(){
+  if(!targets().length)return note('Cadastre turmas ou professores antes de exportar.');
+  const doc=new window.jspdf.jsPDF({orientation:'landscape',format:'a4'});
+  targets().forEach((x,i)=>{if(i)doc.addPage();
+    doc.setFillColor(11,122,59);doc.rect(0,0,297,12,'F');doc.setFillColor(200,16,46);doc.rect(0,12,297,1.5,'F');
+    doc.setTextColor(255);doc.setFontSize(12);doc.text(`${U.escola} - GradeSC`,10,8);
+    doc.setTextColor(24,36,29);doc.setFontSize(16);doc.text(x.n,10,24);
+    doc.autoTable({startY:30,head:[['',...DAYS]],body:gridRows(x.t,x.id),theme:'grid',headStyles:{fillColor:[11,122,59]},styles:{fontSize:9,cellPadding:3,minCellHeight:16,valign:'middle'},columnStyles:{0:{cellWidth:14,fontStyle:'bold'}}})});
+  dl('grade-horarios.pdf',doc.output('arraybuffer'))}
+function modelo(){const ws=XLSX.utils.aoa_to_sheet([['Professor','Máx. aulas/dia','Turma','Disciplina','Aulas/semana','Sala','Sede'],['Maria Souza',5,'6º A','Matemática',4,'Laboratório de Informática','Sede Central'],['João Pereira',5,'6º B','Português',5,'Quadra Poliesportiva','Sede Central']]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cadastro');dl('modelo-cadastro.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
+/* Importação: lê planilha/PDF e classifica cada nome */
+const HK={max:/m[aá]x/,carga:/carga|aulas.*sem|^aulas$/,sede:/sede|unidade/,prof:/prof|docente/,turma:/turma|s[eé]rie|classe/,disc:/disciplina|mat[eé]ria|componente/,sala:/^sala|ambiente|^local/};
+const colType=h=>Object.keys(HK).find(k=>HK[k].test(String(h||'').toLowerCase().trim()));
+const DISC=/matem|portugu|l[ií]ngua|hist[oó]ria|geograf|ci[eê]ncias|biolog|f[ií]sica|qu[ií]mica|ingl[eê]s|espanhol|^artes?\b|educa[cç][aã]o f|^ed\.? f|filosof|sociolog|reda[cç]|literat|inform[aá]tica|religios|projeto|rob[oó]tica|m[uú]sica/i;
+const clean=s=>s.replace(/^(profa?\.?|professora?)\s+/i,'').replace(/\s+/g,' ').trim();
+function guess(s){
+  if(/^(profa?\.?|professora?)\s/i.test(s))return 'prof';
+  if(/^\d{1,2}\s*[º°o]?\s*(ano|s[eé]rie)?\s*[-–]?\s*[a-z0-9]?$/i.test(s)||(/\b(ano|s[eé]rie)\b/i.test(s)&&/\d/.test(s)))return 'turma';
+  if(/^(sala|lab|quadra|gin[aá]sio|biblioteca|audit[oó]rio|p[aá]tio|refeit|est[uú]dio)/i.test(s))return 'sala';
+  if(DISC.test(s))return 'disc';
+  return /^\S+(\s+\S+)+$/.test(s)&&/^[A-ZÀ-Ú]/.test(s)?'prof':'disc'}
+function parseRows(rows){
+  rows=rows.map(r=>r.map(c=>String(c??'').trim()));const out=[];
+  const hi=rows.findIndex(r=>{const n=r.filter(colType).length;return n&&n>=r.filter(Boolean).length/2});
+  if(hi>=0){const ty=rows[hi].map(colType);
+    rows.slice(hi+1).forEach(r=>{const o={};r.forEach((c,i)=>{if(c&&ty[i])o[ty[i]]=c});
+      ['prof','turma','disc','sala'].forEach(k=>{if(o[k])out.push({tipo:k,nome:clean(o[k]),carga:k==='disc'?+o.carga||0:0,max:k==='prof'?+o.max||0:0,sede:k==='sala'?o.sede||'':''})})})}
+  if(!out.length)rows.forEach((r,i)=>{if(i===hi)return;r.forEach(c=>{if(c.length>1&&!/^[\d.,\s]+$/.test(c))out.push({tipo:guess(c),nome:clean(c)})})});
+  return out}
+async function readPdf(buf){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise,rows=[];
+  for(let p=1;p<=pdf.numPages;p++){const tc=await(await pdf.getPage(p)).getTextContent(),ls=[];
+    tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]/3);let l=ls.find(l=>l.y===y);if(!l)ls.push(l={y,c:[]});l.c.push({x:it.transform[4],w:it.width,s:it.str.trim()})});
+    ls.sort((a,b)=>b.y-a.y).forEach(l=>{const m=[];l.c.sort((a,b)=>a.x-b.x).forEach(i=>{const q=m[m.length-1];if(q&&i.x-(q.x+q.w)<5){q.s+=' '+i.s;q.w=i.x+i.w-q.x}else m.push({...i})});rows.push(m.map(c=>c.s))})}
+  return rows}
+async function onFile(inp){
+  const f=inp.files[0];if(!f)return;note('Lendo '+f.name+'...');
+  try{const buf=await f.arrayBuffer();let items=[];
+    if(/\.pdf$/i.test(f.name))items=parseRows(await readPdf(buf));
+    else{const wb=XLSX.read(buf,{type:'array'});wb.SheetNames.forEach(n=>items.push(...parseRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}))))}
+    const seen=new Set();
+    items=items.filter(i=>{const k=i.tipo+i.nome.toLowerCase();if(!i.nome||seen.has(k))return false;seen.add(k);return true}).map((i,n)=>({...i,n,on:true}));
+    if(!items.length)return note('Não encontrei nomes neste arquivo. Se for um PDF escaneado (imagem), use uma planilha.');
+    IMP=items;note('');render()
+  }catch(e){note('Não foi possível ler o arquivo. Use PDF, XLSX, XLS ou CSV.')}
+  inp.value=''}
+const TL={prof:'Professor',turma:'Turma',disc:'Disciplina',sala:'Sala'};
+const exists=i=>S[i.tipo].some(x=>x.nome.toLowerCase()===i.nome.toLowerCase());
+function impBox(){
+  const rows=IMP.map(i=>{const d=exists(i);return `<tr><td><input type="checkbox" aria-label="Importar" ${i.on&&!d?'checked':''} ${d?'disabled':''} onchange="IMP[${i.n}].on=this.checked;render()"></td><td><input value="${esc(i.nome)}" aria-label="Nome" onchange="IMP[${i.n}].nome=this.value.trim();render()"></td><td><select aria-label="Tipo" onchange="IMP[${i.n}].tipo=this.value;render()">${Object.entries(TL).map(([k,l])=>`<option value="${k}" ${k===i.tipo?'selected':''}>${l}</option>`).join('')}</select></td><td class="muted">${d?'Já cadastrado':''}</td></tr>`}).join('');
+  const ok=IMP.filter(i=>i.on&&i.nome&&!exists(i)),chips=Object.entries(TL).map(([k,l])=>`<span class="chip">${l}: ${ok.filter(i=>i.tipo===k).length}</span>`).join('');
+  return `<div class="box wrap"><h2>Revise antes de importar</h2><p class="muted">O sistema classificou cada nome. Corrija o tipo ou desmarque o que não deve entrar.</p><div class="bar">${chips}</div><table>${rows}</table><div class="bar" style="margin-top:12px"><button class="p" onclick="impOk()">Importar ${ok.length} itens</button><button class="s" onclick="IMP=null;render()">Cancelar</button></div></div>`}
+function arqTab(){
+  return (IMP?impBox():`<div class="box"><h2>Importar lista</h2><p class="muted">Envie uma planilha (XLSX, XLS, CSV) ou um PDF com professores, turmas, disciplinas e salas. O sistema identifica o tipo de cada nome e mostra uma revisão antes de cadastrar.</p><div class="bar"><label class="drop"><input type="file" accept=".xlsx,.xls,.csv,.pdf" onchange="onFile(this)"><b>Escolher arquivo</b><small>XLSX, XLS, CSV ou PDF</small></label><button class="s" onclick="modelo()">Baixar planilha modelo</button></div></div>`)
+  +`<div class="box"><h2>Exportar grade</h2><p class="muted">Gera uma página (ou aba) para cada turma e cada professor.</p><div class="bar"><button class="p" onclick="expPdf()">Exportar PDF</button><button class="s" onclick="expXlsx()">Exportar planilha</button></div></div><p id="msg" class="muted" role="status">${esc(MSG)}</p>`}
+function render(){
+  const who=document.getElementById('who');
+  if(!U){document.getElementById('nav').innerHTML='';who.innerHTML='';return authScreen()}
+  who.innerHTML=`<span><b>${esc(U.escola)}</b><br><small class="muted">${esc(U.nome)}</small></span><button class="s" onclick="logout()">Sair</button>`;
+  nav();const el=document.getElementById('app');
+  if(tab==='grade')el.innerHTML=gradeTab();
+  else if(tab==='prof')el.innerHTML=profTab();
+  else if(tab==='arq')el.innerHTML=arqTab();
+  else if(tab==='atrib')el.innerHTML=atribTab();
+  else if(tab==='turma')el.innerHTML=listBox('turma','Nova turma','<label>Nome (ex.: 6º A)<input name="nome" required></label>',x=>`<td><b>${esc(x.nome)}</b></td>`);
+  else if(tab==='disc')el.innerHTML=listBox('disc','Nova disciplina','<label>Nome<input name="nome" required></label><label>Aulas por semana<input name="carga" type="number" min="1" value="4" style="width:120px"></label>',x=>`<td><b>${esc(x.nome)}</b></td><td>${x.carga} aulas/semana</td>`);
+  else el.innerHTML=listBox('sala','Nova sala ou ambiente','<label>Nome (ex.: Laboratório)<input name="nome" required></label><label>Sede<input name="sede" placeholder="Opcional"></label>',x=>`<td><b>${esc(x.nome)}</b></td><td>${esc(x.sede||'')}</td>`);
+}
+(async()=>{if(TOKEN){try{await entrar();return}catch(e){TOKEN=null}}render()})();
+</script>
+</body>
+</html>

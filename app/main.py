@@ -19,3 +19,10 @@ app.include_router(grade)
 @app.get("/saude")
 def saude():
     return {"ok": True}
+
+# Tela do sistema: abre em http://localhost:8000 (precisa ficar por último)
+import os
+from fastapi.staticfiles import StaticFiles
+_web = os.path.join(os.path.dirname(__file__), "..", "frontend")
+if os.path.isdir(_web):
+    app.mount("/", StaticFiles(directory=_web, html=True), name="web")
